@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>Kullanıcının Hesabı</title>
+<link
+	href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+	rel="stylesheet">
+<style>
+/* Genel Stil ve Reset */
+body {
+	font-family: 'Inter', sans-serif;
+	background-color: #f0f2f5;
+	margin: 0;
+	padding: 20px;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start; /* İçeriği yukarı hizala */
+	min-height: 100vh;
+	color: #333;
+}
+
+.main-wrapper {
+	width: 90%;
+	max-width: 1000px; /* Maksimum genişlik */
+	margin: 0 auto; /* Ana içeriği yatayda ortalar */
+	display: grid;
+	grid-template-columns: 1fr; /* Tek sütun varsayılan (mobil) */
+	gap: 20px;
+}
+
+@media ( min-width : 768px) {
+	.main-wrapper {
+		/* Grid alanları güncellendi - Hepsi tek sütunda */
+		grid-template-areas: "header-area" "top-nav" "user-info-section"
+			"posts-list"; /* user-profile.html'de gönderi oluşturma yok */
+	}
+	.header-area {
+		grid-area: header-area;
+	}
+	.top-nav {
+		grid-area: top-nav;
+	}
+	.user-info-section {
+		grid-area: user-info-section;
+	}
+	.posts-list-section {
+		grid-area: posts-list;
+	}
+}
+
+/* Ortak Kutu Stili (profile.html ile birebir aynı) */
+.box-container {
+	background-color: #fff;
+	padding: 25px;
+	border-radius: 12px;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+	margin-bottom: 20px; /* Kutular arası boşluk */
+}
+
+/* Başlıklar (profile.html ile birebir aynı) */
+h1, h2 {
+	color: #2c3e50;
+	margin-top: 0;
+	margin-bottom: 20px;
+	font-weight: 600;
+}
+
+h1 {
+	font-size: 2.2em;
+	text-align: center;
+}
+
+h2 {
+	font-size: 1.6em;
+}
+
+/* Mesaj Kutusu (profile.html ile birebir aynı) */
+.message {
+	margin-bottom: 20px;
+	padding: 12px 20px;
+	border-radius: 8px;
+	font-weight: 600;
+	font-size: 0.95em;
+	text-align: center;
+}
+
+.success-message {
+	background-color: #e6ffe6;
+	color: #27ae60;
+	border: 1px solid #27ae60;
+}
+
+.error-message {
+	background-color: #ffe6e6;
+	color: #c0392b;
+	border: 1px solid #c0392b;
+}
+
+/* Kullanıcı Bilgileri Bölümü ve Detayları (profile.html ile birebir aynı) */
+.user-info-section { /* Yeni sınıf adı */
+	display: flex;
+	align-items: center;
+	justify-content: space-between; /* İçerikleri uçlara yasla */
+	flex-wrap: wrap;
+}
+
+.user-details {
+	text-align: left;
+	flex-grow: 1; /* Mevcut alanı doldur */
+}
+
+.user-details p {
+	margin: 5px 0;
+	font-size: 1.1em;
+}
+
+.user-details strong {
+	color: #3498db;
+}
+
+/* Gönderi Listesi (profile.html ile birebir aynı) */
+.posts-list-section h2 {
+	text-align: center;
+}
+
+.post-item {
+	background-color: #fefefe;
+	border: 1px solid #e0e0e0;
+	border-radius: 8px;
+	padding: 20px;
+	margin-bottom: 15px;
+	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+	text-align: left;
+	position: relative;
+	word-wrap: break-word;
+}
+
+.post-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 10px;
+	font-size: 0.9em;
+	color: #666;
+	padding-right: 0px; /* user-profile'da sil butonu olmayacağı için */
+}
+
+.post-header-left {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.post-header .username {
+	font-weight: bold;
+	color: #3498db;
+	margin-bottom: 3px;
+}
+
+.post-header .date {
+	font-size: 0.8em;
+	color: #888;
+}
+
+.post-content p {
+	margin: 0;
+	color: #444;
+	line-height: 1.6;
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.no-posts-message {
+	text-align: center;
+	color: #777;
+	font-style: italic;
+	padding: 20px;
+}
+</style>
+</head>
+</head>
+<body>
+	<div class="main-wrapper">
+		<div class="header-area">
+			<div th:if="${param.message}" class="message"
+				th:classappend="${param.success} ? 'success-message' : 'error-message'">
+				<p th:text="${param.message}"></p>
+			</div>
+		</div>
+
+		<div
+			th:insert="~{fragments/_top_nav :: top-nav-section(activeButton=null, isAdmin=${user.isAdmin()})}"></div>
+		<div class="box-container user-info-section">
+			<div class="user-details">
+				<p>
+					Kullanıcı Adı: <strong><span
+						th:text="${viewUser.username}"></span></strong>
+				</p>
+				<p>
+					Kullanıcı Tipi: <strong><span
+						th:text="${viewUser.isAdmin()} ? 'admin' : 'kullanıcı'"></span></strong>
+				</p>
+				<p>
+					Biyografi: <strong><span th:text="${viewUser.biography}"></span></strong>
+				</p>
+			</div>
+		</div>
+
+		<div class="box-container posts-list-section">
+			<h2>Gönderiler</h2>
+			<div th:if="${userPosts.isEmpty()}" class="no-posts-message">
+				<p>Bu kullanıcı henüz bir gönderi oluşturmadı.</p>
+			</div>
+			<div th:each="post : ${userPosts}" class="post-item">
+				<div class="post-header">
+					<div class="post-header-left">
+						<span class="username" th:text="${viewUser.username}"></span> <span
+							class="date"
+							th:text="${#temporals.format(post.creationDate, 'dd MMMM yyyy HH:mm')}"></span>
+					</div>
+				</div>
+				<div class="post-content">
+					<p th:text="${post.content}"></p>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</html>

@@ -1,0 +1,242 @@
+
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>Profil Ayarları</title>
+<link
+	href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+	rel="stylesheet">
+<style>
+/* Genel Stil ve Reset */
+body {
+	font-family: 'Inter', sans-serif;
+	background-color: #f0f2f5;
+	margin: 0;
+	padding: 20px;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start; /* İçeriği yukarı hizala */
+	min-height: 100vh;
+	color: #333;
+}
+
+.main-wrapper {
+	width: 90%;
+	max-width: 700px; /* Ayarlar sayfası için biraz daha dar */
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 20px;
+}
+
+/* Ortak Kutu Stili */
+.box-container {
+	background-color: #fff;
+	padding: 25px;
+	border-radius: 12px;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+	margin-bottom: 20px; /* Kutular arası boşluk */
+}
+
+/* Başlıklar */
+h1, h2 {
+	color: #2c3e50;
+	margin-top: 0;
+	margin-bottom: 20px;
+	font-weight: 600;
+	text-align: center;
+}
+
+h1 {
+	font-size: 2.2em;
+}
+
+h2 {
+	font-size: 1.6em;
+}
+
+/* Mesaj Kutusu */
+.message {
+	margin-bottom: 20px;
+	padding: 12px 20px;
+	border-radius: 8px;
+	font-weight: 600;
+	font-size: 0.95em;
+	text-align: center;
+}
+
+.success-message {
+	background-color: #e6ffe6;
+	color: #27ae60;
+	border: 1px solid #27ae60;
+}
+
+.error-message {
+	background-color: #ffe6e6;
+	color: #c0392b;
+	border: 1px solid #c0392b;
+}
+
+/* Tüm Butonlar İçin Ortak Temel Stil */
+.base-button {
+	padding: 12px 25px;
+	border: none;
+	border-radius: 8px;
+	font-size: 1em;
+	font-weight: bold;
+	cursor: pointer;
+	transition: background-color 0.3s ease, transform 0.2s ease, box-shadow
+		0.3s ease;
+	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+	text-decoration: none; /* Linkler için alt çizgiyi kaldırır */
+	display: inline-block; /* Padding ve margin için */
+	text-align: center; /* Metni ortalar */
+	white-space: nowrap; /* Metnin tek satırda kalmasını sağlar */
+	width: 100%; /* Form butonları için tam genişlik */
+	box-sizing: border-box; /* Padding'i genişliğe dahil et */
+	margin-top: 15px; /* Form butonları arası boşluk */
+}
+
+.base-button:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Form Grupları */
+.form-group {
+	margin-bottom: 15px;
+	text-align: left;
+}
+
+label {
+	display: block;
+	margin-bottom: 8px;
+	font-weight: 600;
+	color: #555;
+}
+
+input[type="text"], input[type="password"] {
+	width: calc(100% - 24px); /* Padding için ayarlandı */
+	padding: 12px;
+	border: 1px solid #c0d0e0;
+	border-radius: 8px;
+	font-size: 1em;
+	box-sizing: border-box;
+}
+
+/* Buton Renkleri (Formlar için) */
+.submit-button-settings {
+	background-color: #3498db; /* Mavi tonu */
+	color: white;
+}
+
+.submit-button-settings:hover {
+	background-color: #2980b9;
+}
+
+.submit-button-danger {
+	background-color: #e74c3c; /* Kırmızı tonu */
+	color: white;
+}
+
+.submit-button-danger:hover {
+	background-color: #c0392b;
+}
+
+/* Form Kutuları */
+.form-section {
+	padding: 20px;
+	border: 1px solid #e0e0e0;
+	border-radius: 8px;
+	background-color: #fefefe;
+	margin-bottom: 20px;
+}
+</style>
+</head>
+<body>
+	<div class="main-wrapper">
+
+		<div th:if="${param.message}" class="message"
+			th:classappend="${param.success} ? 'success-message' : 'error-message'">
+			<p th:text="${param.message}"></p>
+		</div>
+
+		<div
+			th:insert="~{fragments/_top_nav :: top-nav-section(activeButton='profile', isAdmin=${user.isAdmin()})}"></div>
+
+		<h1>Profil Ayarları</h1>
+		<div class="box-container form-section">
+			<h2>Kullanıcı Adını Değiştir</h2>
+			<form th:action="@{/profile/settings/update-username}" method="post">
+				<div class="form-group">
+					<label for="newUsername">Yeni Kullanıcı Adı:</label> <input
+						type="text" id="newUsername" name="newUsername"
+						th:value="${user.username}" required maxlength="16">
+					<p style="color: #777; font-size: 0.9em; margin-bottom: 20px;">
+						Kullanıcı adınızı değiştirdikten sonra giriş ekranına
+						yönlendirileceksiniz. Lütfen tekrar giriş yapın.</p>
+
+				</div>
+				<button type="submit" class="base-button submit-button-settings">Kullanıcı
+					Adını Güncelle</button>
+			</form>
+		</div>
+
+		<div class="box-container form-section">
+			<h2>Biyografiyi Güncelle</h2>
+			<form th:action="@{/profile/settings/edit-biography}" method="post">
+				<div class="form-group">
+					<label for="newBiography">Yeni Biyografi:</label> <input
+						type="text" id="newBiography" name="newBiography" required
+						maxlength="100">
+				</div>
+				<button type="submit" class="base-button submit-button-settings">Biyografiyi
+					güncelle</button>
+			</form>
+
+		</div>
+
+
+		<div class="box-container form-section">
+			<h2>Şifreyi Değiştir</h2>
+			<form th:action="@{/profile/settings/change-password}" method="post">
+				<div class="form-group">
+					<label for="currentPassword">Mevcut Şifre:</label> <input
+						type="password" id="currentPassword" name="currentPassword"
+						required maxlength="16">
+				</div>
+				<div class="form-group">
+					<label for="newPassword">Yeni Şifre:</label> <input type="password"
+						id="newPassword" name="newPassword" required maxlength="16">
+				</div>
+				<div class="form-group">
+					<label for="confirmNewPassword">Yeni Şifreyi Onayla:</label> <input
+						type="password" id="confirmNewPassword" name="confirmNewPassword"
+						required maxlength="16">
+					<p style="color: #777; font-size: 0.9em; margin-bottom: 20px;">
+						Şifrenizi değiştirdikten sonra giriş ekranına
+						yönlendirileceksiniz. Lütfen tekrar giriş yapın.</p>
+				</div>
+				<button type="submit" class="base-button submit-button-settings">Şifreyi
+					Değiştir</button>
+			</form>
+		</div>
+
+		<div class="box-container form-section">
+			<h2 style="color: #e74c3c;">Hesabı Sil</h2>
+			<p style="color: #777; font-size: 0.9em; margin-bottom: 20px;">
+				Hesabınızı silmek kalıcı bir eylemdir ve tüm gönderilerinizi de
+				silecektir. Devam etmek için lütfen şifrenizi girin.</p>
+			<form th:action="@{/profile/settings/delete-user}" method="post"
+				onsubmit="return confirm('Hesabınızı silmek istediğinizden emin misiniz? Bu işlem geri alınamaz!');">
+				<div class="form-group">
+					<label for="deletePassword">Şifreniz:</label> <input
+						type="password" id="deletePassword" name="password" required
+						maxlength="16">
+				</div>
+				<button type="submit" class="base-button submit-button-danger">Hesabımı
+					Sil</button>
+			</form>
+		</div>
+	</div>
+</body>
+</html>

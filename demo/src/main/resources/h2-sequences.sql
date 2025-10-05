@@ -1,0 +1,9 @@
+-- h2-sequences.sql
+-- Kullanıcı ID'leri için sekans
+CREATE SEQUENCE IF NOT EXISTS user_id_seq START WITH 1 INCREMENT BY 1 MAXVALUE 999999999;
+
+-- Gönderi ID'leri için sekans
+CREATE SEQUENCE IF NOT EXISTS post_id_seq START WITH 1 INCREMENT BY 1 MAXVALUE 999999999;
+
+-- Beğeni ID'leri için yeni sekans
+CREATE SEQUENCE IF NOT EXISTS like_id_seq START WITH 1 INCREMENT BY 1 MAXVALUE 999999999;

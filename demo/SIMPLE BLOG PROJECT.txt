@@ -1,0 +1,98 @@
+***SIMPLE BLOG PROJECT***
+
+>INFO:
+
+WEB/Spring Boot/Java, HTML, ____
+
+Tools: H2, Eclipse, ____
+Gemini AI is used for CSS parts.
+Project has created with Spring Initializr.
+
+Database: H2 for now. 
+
+
+WARNING!!!!! (check): 
+there is no character number limitations in username change!!!
+
+
+
+"login/signup ///usernane-password 
+"users /// username, id, password
+"posts ///user id, content, date
+
+"**account pages. ///username-id, messages, user info settings(change password, change username), messages, message settings(delete, edit))
+
+"**feed page. ///add posts, show posts in a date order with user name.
+
+
+"**likes: users can like the feed posts, see like count. ///user id, post id
+"**comments: users can add comments to the posts, see other comments. ///user id, post id, content
+
+
+	
+"user roles /// admin and normal user
+"admin panel /// add users, delete any posts etc.
+"announcements /// the posts which is only created by admins
+
+notifications /// new announcement, new comment or like to user's posts
+
+
+
+
+
+
+*********************************************************** Project Inventory Part *******************************************************************
+UserDto loggedInUser = loggedInUser();
+
+@ModelAttribute("loggedInUser")
+    public UserDto loggedInUser() {
+    	Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    	if (authentication == null || !authentication.isAuthenticated() || !userService.userExistsByUsername(authentication.getName())) {
+    		System.out.println("Kullanıcı girişi bulunamadı.");
+        	return null;
+        }
+        
+        String username = authentication.getName();
+        boolean isAdmin = authentication.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+        long userId = userService.getUserId(username);
+        
+        UserDto loggedInUser = new UserDto(userId, username, isAdmin);
+        return loggedInUser;
+    }
+
+@PostMapping("/profile/create-post")
+    public String createPost(@RequestParam String content, /*HttpSession session*/ Authentication authentication) {
+        UserDto loggedInUser = loggedInUser();
+
+    	 if (loggedInUser == null) {
+             return "redirect:/login?message=" + UrlEncoderUtil.encodeUrl("Lütfen giriş yapın.") + "&success=false";
+         }
+         
+        if (content == null || content.trim().isEmpty()) {
+            return "redirect:/profile?message=" + UrlEncoderUtil.encodeUrl("Gönderi içeriği boş olamaz!") + "&success=false";
+        }
+
+        content = content.replaceAll("[\\r\\n]{3,}", "\n\n").replaceAll("\s{2,}", "\s").trim();  
+
+        try {
+            postService.createPost(content, loggedInUser.getId());
+            System.out.println("Yeni gönderi kaydedildi: " + content + " (Kullanıcı ID: " + loggedInUser.getId() + ")");
+            return "redirect:/profile?message=" + UrlEncoderUtil.encodeUrl("Gönderiniz başarıyla oluşturuldu!") + "&success=true";
+        } catch (Exception e) {
+            System.err.println("Gönderi kaydı sırasında hata oluştu: " + e.getMessage());
+            return "redirect:/profile?message=" + UrlEncoderUtil.encodeUrl("Gönderi oluşturulurken bir hata oluştu. Lütfen tekrar deneyiniz.") + "&success=false";
+        }
+    }
+    
+    
+    
+    @Modifying
+	@Transactional
+	@Query("UPDATE Notification n SET n.isRead = true WHERE n.userId = :userId AND n.isRead = false")
+	void markAllAsReadByUserId(long userId);
+	
+	@Query("SELECT COUNT(*) FROM Notification n WHERE n.isRead = false AND n.userId= :userId")
+	int countUneadNotificationsByUserId(long userId);
+
+
+

@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<title>Akış - Tüm Gönderiler</title>
+<meta name="_csrf" th:content="${_csrf.token}" />
+<meta name="_csrf_header" th:content="${_csrf.headerName}" />
+<link
+	href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+	rel="stylesheet">
+<link rel="stylesheet"
+	href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+
+/* Genel Stil ve Reset */
+body {
+	font-family: 'Inter', sans-serif;
+	background-color: #f0f2f5;
+	margin: 0;
+	padding: 20px;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start; /* İçeriği yukarı hizala */
+	min-height: 100vh;
+	color: #333;
+}
+
+.main-wrapper {
+	width: 90%;
+	max-width: 1000px; /* Maksimum genişlik */
+	display: grid;
+	grid-template-columns: 1fr; /* Tek sütun varsayılan (mobil) */
+	gap: 20px;
+}
+
+@media ( min-width : 768px) {
+	.main-wrapper {
+		grid-template-areas: "header header" "top-nav top-nav"
+			/* Navigasyon ve çıkış butonu aynı satırda */
+                    "feed-posts feed-posts";
+		/* Sadece feed gönderileri */
+	}
+	.header-area {
+		grid-area: header;
+	}
+	.top-nav {
+		grid-area: top-nav;
+	}
+	.feed-posts-section {
+		grid-area: feed-posts;
+	}
+}
+
+/* Ortak Kutu Stili */
+.box-container {
+	background-color: #fff;
+	padding: 25px;
+	border-radius: 12px;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+	margin-bottom: 20px; /* Kutular arası boşluk */
+}
+
+/* Başlıklar */
+h1, h2 {
+	color: #2c3e50;
+	margin-top: 0;
+	margin-bottom: 20px;
+	font-weight: 600;
+}
+
+h1 {
+	font-size: 2.2em;
+	text-align: center;
+}
+
+h2 {
+	font-size: 1.6em;
+}
+
+/* Mesaj Kutusu */
+.message {
+	margin-bottom: 20px;
+	padding: 12px 20px;
+	border-radius: 8px;
+	font-weight: 600;
+	font-size: 0.95em;
+	text-align: center;
+}
+
+.success-message {
+	background-color: #e6ffe6;
+	color: #27ae60;
+	border: 1px solid #27ae60;
+}
+
+.error-message {
+	background-color: #ffe6e6;
+	color: #c0392b;
+	border: 1px solid #c0392b;
+}
+
+/* Tüm Butonlar İçin Ortak Temel Stil */
+.base-button {
+	padding: 12px 25px;
+	border: none;
+	border-radius: 8px;
+	font-size: 1em;
+	font-weight: bold;
+	cursor: pointer;
+	transition: background-color 0.3s ease, transform 0.2s ease, box-shadow
+		0.3s ease;
+	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+	text-decoration: none; /* Linkler için alt çizgiyi kaldırır */
+	display: inline-block; /* Padding ve margin için */
+	text-align: center; /* Metni ortalar */
+	white-space: nowrap; /* Metnin tek satırda kalmasını sağlar */
+}
+
+.base-button:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Gönderi Listesi (Feed için özel) */
+.feed-posts-section h2 {
+	text-align: center;
+}
+
+.post-item {
+	background-color: #fefefe;
+	border: 1px solid #e0e0e0;
+	border-radius: 8px;
+	padding: 20px;
+	margin-bottom: 15px;
+	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+	text-align: left;
+	position: relative;
+	word-wrap: break-word;
+	/* Uzun kelimeleri veya boşluksuz metinleri böler */
+}
+
+.post-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 10px;
+	font-size: 0.9em;
+	color: #666;
+	padding-right: 20px;
+	/* Feed sayfasında sil butonu olmadığı için daha az boşluk */
+}
+
+.post-header-left {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+/* .post-header .username {
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 3px;
+        }*/
+
+/* Linkin normal metin gibi görünmesini sağlayan CSS */
+.post-header .username-link {
+	font-weight: 600;
+	color: #3498db; /* Rengi direkt olarak ana metin rengine ayarlar */
+	text-decoration: none; /* Alt çizgiyi tamamen kaldırır */
+	cursor: pointer; /* Üzerine gelindiğinde link olduğunu belli eder */
+	transition: color 0.2s ease-in-out;
+}
+
+.post-header .username-link:hover {
+	color: #2c3e50; /* Hover durumunda hafif koyulaşır */
+}
+
+.post-header .date {
+	font-size: 0.8em;
+	color: #888;
+}
+
+.post-content p {
+	margin: 0;
+	color: #444;
+	line-height: 1.6;
+	white-space: pre-wrap; /* YENİ: Boşlukları ve yeni satırları koru */
+	word-break: break-all; /* Aşırı uzun kelimeleri kırar */
+}
+
+.no-posts-message {
+	text-align: center;
+	color: #777;
+	font-style: italic;
+	padding: 20px;
+}
+
+/* Beğeni ve Yorum Butonları Ortak Stilleri */
+.action-button {
+	background: none;
+	border: none;
+	color: #777;
+	padding: 8px 10px; /* İç boşluğu ayarlandı */
+	border-radius: 8px;
+	cursor: pointer;
+	transition: color 0.3s ease;
+	font-size: 1.1em;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.action-button:hover {
+	color: #e74c3c; /* Beğeni için */
+}
+
+.like-button.liked {
+	color: #e74c3c; /* Beğenildiğinde kırmızı */
+}
+
+.like-count, .comment-count {
+	font-weight: bold;
+	color: #555;
+	margin-left: 5px;
+}
+
+/* Post Altındaki Aksiyonlar */
+.post-actions {
+	display: flex;
+	justify-content: flex-end; /* Sağ tarafa hizala */
+	align-items: center;
+	gap: 10px; /* Butonlar arası boşluk */
+	margin-top: 15px;
+	padding-top: 10px;
+	border-top: 1px solid #eee; /* Üste çizgi */
+}
+
+/* Yorumlar Bölümü */
+.comments-section {
+	margin-top: 20px;
+	border-top: 1px solid #eee;
+	padding-top: 15px;
+	display: none; /* Varsayılan olarak gizli */
+}
+
+.comments-section.show {
+	display: block; /* 'show' sınıfı ile göster */
+}
+
+.comment-list {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.comment-item {
+	background-color: #f9f9f9;
+	border: 1px solid #eee;
+	border-radius: 8px;
+	padding: 10px 15px;
+	margin-bottom: 10px;
+	font-size: 0.9em;
+	position: relative;
+	word-wrap: break-word;
+	/* Uzun kelimeleri veya boşluksuz metinleri böler */
+}
+
+.comment-author {
+	font-weight: bold;
+	color: #3498db;
+	margin-right: 8px;
+}
+
+.comment-date {
+	font-size: 0.8em;
+	color: #888;
+}
+
+.comment-content {
+	margin-top: 5px;
+	color: #444;
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.new-comment-form {
+	margin-top: 20px;
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+
+.new-comment-form textarea {
+	flex-grow: 1; /* Alana kalan tüm boşluğu ver */
+	padding: 10px;
+	border: 1px solid #ddd;
+	border-radius: 8px;
+	min-height: 40px;
+	max-height: 100px;
+	resize: vertical;
+	font-family: 'Inter', sans-serif;
+	font-size: 0.95em;
+}
+
+.new-comment-form button {
+	padding: 10px 15px;
+	background-color: #3498db;
+	color: white;
+	border: none;
+	border-radius: 8px;
+	cursor: pointer;
+	font-weight: bold;
+	transition: background-color 0.3s ease;
+}
+
+.new-comment-form button:hover {
+	background-color: #2980b9;
+}
+
+.delete-comment-button {
+	background: none;
+	border: none;
+	color: #e74c3c;
+	cursor: pointer;
+	font-size: 0.9em;
+	position: absolute; /* Yorumun içinde sağ üste konumlandırma */
+	top: 10px;
+	right: 10px;
+	padding: 0;
+	opacity: 0.7;
+	transition: opacity 0.2s ease;
+}
+
+.delete-comment-button:hover {
+	opacity: 1;
+}
+
+.error-message-comment {
+	color: #c0392b;
+	font-size: 0.85em;
+	margin-top: 5px;
+	display: none; /* Varsayılan olarak gizli */
+}
+</style>
+</head>
+<body>
+	<div class="main-wrapper">
+
+		<div class="header-area">
+			<div th:if="${param.message}" class="message"
+				th:classappend="${param.success} ? 'success-message' : 'error-message'">
+				<p th:text="${param.message}"></p>
+			</div>
+		</div>
+
+		<div
+			th:insert="~{fragments/_top_nav :: top-nav-section(activeButton='feed', isAdmin=${user.isAdmin()})}"></div>
+
+		<div class="box-container feed-posts-section">
+			<h2>Tüm Gönderiler</h2>
+
+			<div th:if="${posts.isEmpty()}" class="no-posts-message">
+				<p>Henüz bir gönderi bulunmuyor. İlk gönderen sen ol!</p>
+			</div>
+
+			<div th:each="post : ${posts}" class="post-item">
+				<div class="post-header">
+					<div class="post-header-left">
+						<!--  <span class="username" th:text="${post.username}"></span> -->
+						<a th:href="@{'user-profile/' + ${post.username}}"
+							class="username-link"> <span th:text="${post.username}"></span>
+						</a> <input type="hidden" name="source" value="feed"> <span
+							class="date"
+							th:text="${#temporals.format(post.creationDate, 'dd MMMM yyyy HH:mm')}"></span>
+					</div>
+				</div>
+
+				<div class="post-content">
+					<p th:text="${post.content}"></p>
+				</div>
+
+				<div class="post-actions">
+					<button class="action-button like-button"
+						th:data-post-id="${post.id}"
+						th:classappend="${post.likedByCurrentUser ? 'liked' : ''}">
+						<i class="fas fa-heart"></i> <span class="like-count"
+							th:text="${post.likeCount}"></span>
+					</button>
+
+					<button class="action-button comment-toggle-button"
+						th:data-post-id="${post.id}">
+						<i class="fas fa-comment"></i> Yorumlar
+					</button>
+				</div>
+
+				<div class="comments-section" th:data-post-id="${post.id}">
+					<ul class="comment-list">
+					</ul>
+					<form class="new-comment-form">
+						<textarea name="commentContent" placeholder="Yorum yaz..."
+							rows="1" required maxlength="500"></textarea>
+						<input type="hidden" name="postId" th:value="${post.id}" />
+						<button type="submit">Yorum Ekle</button>
+					</form>
+					<div class="error-message-comment" style="display: none;"></div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script th:inline="javascript">
+			
+    	const csrfToken = document.querySelector('meta[name="_csrf"]').getAttribute('content');
+    	const csrfHeader = document.querySelector('meta[name="_csrf_header"]').getAttribute('content');
+    	const currentUserId = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const likeButtons = document.querySelectorAll('.like-button');
+            likeButtons.forEach(buttonElement => {
+                buttonElement.addEventListener('click', function(event) {
+                    event.preventDefault();
+                    const postId = buttonElement.dataset.postId;
+                    const likeCountSpan = buttonElement.querySelector('.like-count');
+
+                    fetch('/api/likes/toggle', {
+                        method: 'POST',
+                        headers: { 
+							'Content-Type': 'application/x-www-form-urlencoded',
+							[csrfHeader]: csrfToken 
+						},
+                        
+                        body: 'postId=' + encodeURIComponent(postId)
+                        
+                    })
+                    .then(response => {
+                        if (response.status === 401) {
+                            window.location.href = '/login?message=' + encodeURIComponent('Beğeni işlemi için giriş yapmalısınız.') + '&success=false&returnUrl=' + encodeURIComponent(window.location.pathname);
+                            return Promise.reject('Unauthorized');
+                        }
+                        if (!response.ok) {
+                            return response.json().then(err => { throw new Error(err.message || 'Sunucu hatası'); });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            if (data.action === 'liked') {
+                                buttonElement.classList.add('liked');
+                            } else if (data.action === 'unliked') {
+                                buttonElement.classList.remove('liked');
+                            }
+                            likeCountSpan.textContent = data.likeCount;
+                            console.log('Beğeni işlemi başarılı:', data.message, 'Güncel beğeni:', data.likeCount);
+                        } else {
+                            console.error('Beğeni işlemi başarısız:', data.message);
+                            alert('Beğeni işlemi sırasında hata oluştu: ' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('AJAX isteği hatası:', error);
+                        if (error !== 'Unauthorized') {
+                           alert('Bir hata oluştu. Lütfen konsola bakın veya tekrar deneyin.');
+                        }
+                    });
+                });
+            });
+
+            
+            
+            const commentToggleButtons = document.querySelectorAll('.comment-toggle-button');
+            commentToggleButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const postId = this.dataset.postId;
+                    const commentsSection = document.querySelector(`.comments-section[data-post-id="${postId}"]`);
+                    const commentList = commentsSection.querySelector('.comment-list');
+
+                    commentsSection.classList.toggle('show');
+
+                    if (commentsSection.classList.contains('show') && commentList.children.length === 0) {
+                        fetchComments(postId, commentList);
+                    }
+                });
+            });
+
+            
+            
+            const newCommentForms = document.querySelectorAll('.new-comment-form');
+            newCommentForms.forEach(form => {
+                form.addEventListener('submit', function(event) {
+                    event.preventDefault();
+
+                    const postId = this.querySelector('input[name="postId"]').value;
+                    const commentContentTextarea = this.querySelector('textarea[name="commentContent"]');
+                    const commentContent = commentContentTextarea.value.trim();
+                    const commentList = this.closest('.comments-section').querySelector('.comment-list');
+                    const errorMessageDiv = this.closest('.comments-section').querySelector('.error-message-comment');
+
+                    if (commentContent.length === 0) {
+                        errorMessageDiv.textContent = "Yorum içeriği boş olamaz.";
+                        errorMessageDiv.style.display = 'block';
+                        return;
+                    }
+                    if (commentContent.length > 500) {
+                        errorMessageDiv.textContent = "Yorum içeriği en fazla 500 karakter olabilir.";
+                        errorMessageDiv.style.display = 'block';
+                        return;
+                    }
+
+                    const cleanedContent = commentContent.replaceAll(/\n{3,}/g, '\n\n');
+                    if (cleanedContent.trim().length === 0) {
+                        errorMessageDiv.textContent = "Yorum içeriği sadece boşluk karakterlerinden oluşamaz.";
+                        errorMessageDiv.style.display = 'block';
+                        return;
+                    }
+                    commentContentTextarea.value = cleanedContent; 
+
+                    errorMessageDiv.style.display = 'none';
+
+
+                    fetch('/api/comments/add', {
+                        method: 'POST',
+                        headers: { 
+							'Content-Type': 'application/x-www-form-urlencoded', 
+							 [csrfHeader]: csrfToken
+						},
+                        body: `postId=${encodeURIComponent(postId)}&content=${encodeURIComponent(cleanedContent)}`
+                    })
+                    .then(response => {
+                        if (response.status === 401) {
+                            window.location.href = '/login?message=' + encodeURIComponent('Yorum yapmak için giriş yapmalısınız.') + '&success=false&returnUrl=' + encodeURIComponent(window.location.pathname);
+                            return Promise.reject('Unauthorized');
+                        }
+                        if (!response.ok) {
+                            return response.json().then(err => { throw new Error(err.message || 'Sunucu hatası'); });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            appendComment(commentList, data.comment);
+                            commentContentTextarea.value = '';
+                            console.log('Yorum başarıyla eklendi:', data.message);
+                        } else {
+                            errorMessageDiv.textContent = data.message;
+                            errorMessageDiv.style.display = 'block';
+                            console.error('Yorum ekleme başarısız:', data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Yorum ekleme AJAX hatası:', error);
+                        if (error !== 'Unauthorized') {
+                            errorMessageDiv.textContent = 'Yorum eklenirken bir hata oluştu: ' + error.message;
+                            errorMessageDiv.style.display = 'block';
+                        }
+                    });
+                });
+            });
+
+
+            
+            
+            document.addEventListener('click', function(event) {
+                if (event.target.closest('.delete-comment-button')) {
+                    event.preventDefault();
+                    if (!confirm('Bu yorumu silmek istediğinizden emin misiniz?')) {
+                        return;
+                    }
+
+                    const commentId = event.target.closest('.delete-comment-button').dataset.commentId;
+                    const commentItem = event.target.closest('.comment-item');
+
+                    fetch('/api/comments/delete', {
+                        method: 'POST',
+                        headers: {
+							'Content-Type': 'application/x-www-form-urlencoded',
+							 [csrfHeader]: csrfToken
+							 },
+                        body: `commentId=${encodeURIComponent(commentId)}`
+                    })
+                    .then(response => {
+                         if (response.status === 401) {
+                            window.location.href = '/login?message=' + encodeURIComponent('Yorum silmek için giriş yapmalısınız.') + '&success=false&returnUrl=' + encodeURIComponent(window.location.pathname);
+                            return Promise.reject('Unauthorized');
+                        }
+                        if (!response.ok) {
+                            return response.json().then(err => { throw new Error(err.message || 'Sunucu hatası'); });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            commentItem.remove();
+                            console.log('Yorum başarıyla silindi:', data.message);
+                        } else {
+                            console.error('Yorum silme başarısız:', data.message);
+                            alert('Yorum silme sırasında hata oluştu: ' + data.message);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Yorum silme AJAX hatası:', error);
+                        if (error !== 'Unauthorized') {
+                            alert('Bir hata oluştu. Lütfen konsola bakın veya tekrar deneyin.');
+                        }
+                    });
+                }
+            });
+
+
+            
+            
+            function fetchComments(postId, commentListElement) {
+                commentListElement.innerHTML = '<li style="text-align: center; color: #555;">Yorumlar yükleniyor...</li>'; // Yükleme mesajı
+
+                fetch(`/api/comments/post/${postId}`)
+                    .then(response => {
+                         if (!response.ok) {
+                            if (response.status === 404) {
+                                return Promise.reject('Gönderi bulunamadı.');
+                            }
+                            return response.json().then(err => { throw new Error(err.message || 'Sunucu hatası'); });
+                        }
+                        return response.json();
+                    })
+                    .then(comments => {
+                        commentListElement.innerHTML = '';
+                        if (comments.length === 0) {
+                            commentListElement.innerHTML = '<li style="color: #777; font-style: italic; text-align: center;">Henüz yorum yok.</li>';
+                        } else {
+                            comments.forEach(comment => {
+                                appendComment(commentListElement, comment);
+                            });
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Yorumları çekme hatası:', error);
+                        commentListElement.innerHTML = '<li style="color: #c0392b; text-align: center;">Yorumlar yüklenirken hata oluştu.</li>';
+                        alert('Yorumlar yüklenirken bir hata oluştu: ' + error.message);
+                    });
+            }
+
+            function appendComment(commentListElement, comment) {
+                const commentItem = document.createElement('li');
+                commentItem.classList.add('comment-item');
+
+                let deleteButtonHtml = '';
+                if (currentUserId && comment.userId && comment.userId == currentUserId) {
+                    deleteButtonHtml = `<button class="delete-comment-button" data-comment-id="${comment.id}"><i class="fas fa-trash-alt"></i></button>`;
+                }
+
+                commentItem.innerHTML = `
+                    <div>
+                        <span class="comment-author">${comment.username}</span>
+                        <span class="comment-date">${formatDateTime(comment.creationDate)}</span>
+                        ${deleteButtonHtml}
+                    </div>
+                    <p class="comment-content">${comment.content}</p>
+                `;
+
+                commentListElement.prepend(commentItem);
+
+                const noCommentsMsg = commentListElement.querySelector('li[style*="Henüz yorum yok"]');
+                if (noCommentsMsg) {
+                    noCommentsMsg.remove();
+                }
+            }
+
+            function formatDateTime(dateTimeString) {
+                const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+                return new Date(dateTimeString).toLocaleDateString('tr-TR', options);
+            }
+        });
+        </script>
+</body>
+</html>
